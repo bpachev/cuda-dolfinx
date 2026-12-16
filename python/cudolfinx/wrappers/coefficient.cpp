@@ -23,10 +23,13 @@ void declare_cuda_coefficient(nb::module_& m, std::string type)
   "Create device side function from a given dolfinx Function object.")
   .def("interpolate",
        [](dolfinx::fem::CUDACoefficient<T,U>& self,
-          dolfinx::fem::CUDACoefficient<T,U>& d_g) {
-         self.interpolate(d_g);
+          dolfinx::fem::CUDACoefficient<T,U>& d_g, bool copy_to_host) {
+         self.interpolate(d_g, copy_to_host);
        },
+       nb::arg("d_g"), nb::arg("copy_to_host") = true,
        "Interpolate from another Function with the same reference element mapping defined on the same mesh.")
+  .def("to_host", &dolfinx::fem::CUDACoefficient<T,U>::copy_device_values_to_host,
+       "Copy the device coefficient vector to the host, waiting for pending device work.")
   .def("values",
        [](dolfinx::fem::CUDACoefficient<T,U>& self) {
          auto v = self.values();

@@ -16,9 +16,10 @@ namespace dolfinx::CUDA {
 template<std::floating_point T>
 void d_interpolate_same_map(T* u1,
                             T* u0,
-                            int n0,
-                            int n1, int C, int bs,
-                            T* i_m, int* M0, int* M1);
+                            int n1,
+                            int n0, std::size_t C, int bs,
+                            T* i_m, int* M1, int* M0,
+                            T* X0, T* X1);
 
 /// Same-map interpolation on device.
 ///
@@ -31,6 +32,8 @@ void d_interpolate_same_map(T* u1,
 /// @param[in] i_m Pointer to device-side interpolation matrix with dim n1 x n0
 /// @param[in] M1 Pointer to device-side DOF map for u1
 /// @param[in] M0 Pointer to device-side DOF map for u0
+/// @param[in] X0 Device-side scratch array of im_shape[1] x num_cells x bs entries
+/// @param[in] X1 Device-side scratch array of im_shape[0] x num_cells x bs entries
 template<std::floating_point T>
 void interpolate_same_map(
                           CUdeviceptr ux1,
@@ -40,13 +43,16 @@ void interpolate_same_map(
                           std::size_t bs,
                           CUdeviceptr i_m,
                           CUdeviceptr M1,
-                          CUdeviceptr M0) {
+                          CUdeviceptr M0,
+                          CUdeviceptr X0,
+                          CUdeviceptr X1) {
 
 
   const std::size_t n1 = im_shape[0];
   const std::size_t n0 = im_shape[1];
 
-  d_interpolate_same_map<T>((T*)ux1, (T*)ux0, n1, n0, num_cells, bs, (T*)i_m, (int*)M1, (int*)M0);
+  d_interpolate_same_map<T>((T*)ux1, (T*)ux0, n1, n0, num_cells, bs, (T*)i_m, (int*)M1, (int*)M0,
+                            (T*)X0, (T*)X1);
 }
 
 /// @brief Create a global-to-cells DOF map for a given Function object.

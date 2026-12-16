@@ -35,16 +35,26 @@ class Coefficient:
         self._cpp_object = functiontype(f.dtype)(f._cpp_object)
 
     def interpolate(self,
-                    coeff0: Coefficient):
+                    coeff0: Coefficient,
+                    copy_to_host: bool = True):
         """Interpolate from another Coefficient object.
 
         Both must share the same mesh and mapping to reference element.
+        Elements that need DOF transformations (e.g. N1curl, RT) are not supported.
+        The interpolation matrix and device scratch memory are reused between calls.
 
         Args:
             coeff0: A Coefficient object to interpolate from.
+            copy_to_host: Copy the result to the host, so that ``values()``
+                returns it. If False, the call returns without waiting for the
+                device; call ``to_host()`` before reading ``values()``.
         """
-        return self._cpp_object.interpolate(coeff0._cpp_object)
+        return self._cpp_object.interpolate(coeff0._cpp_object, copy_to_host)
+
+    def to_host(self):
+        """Copy the device DOF vector to the host, waiting for pending device work."""
+        self._cpp_object.to_host()
 
     def values(self) -> np.ndarray:
-        """Return a copy of the global DOF vector."""
+        """Return a copy of the global DOF vector, as of the last copy to the host."""
         return self._cpp_object.values()
