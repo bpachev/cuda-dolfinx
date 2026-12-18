@@ -14,6 +14,8 @@ import basix.ufl
 import cudolfinx as cufem
 from dolfinx import fem, mesh
 
+KERNELS = ["gemm", "legacy"]
+
 
 def scalar_expr(x):
     return 1 + 0.1 * x[0] ** 2 + 0.2 * x[1] ** 2 + 0.3 * x[2] * x[0]
@@ -34,9 +36,12 @@ def check_interpolation(V_to, V_from, expr, rtol=1e-12, atol=1e-12):
     u_ref = fem.Function(V_to, dtype=u_from.dtype)
     u_ref.interpolate(u_from)
 
-    coeff = cufem.Coefficient(fem.Function(V_to, dtype=u_from.dtype))
-    coeff.interpolate(cufem.Coefficient(u_from))
-    assert np.allclose(coeff.values(), u_ref.x.array, rtol=rtol, atol=atol)
+    coeff_from = cufem.Coefficient(u_from)
+    for kernel in KERNELS:
+        coeff = cufem.Coefficient(fem.Function(V_to, dtype=u_from.dtype))
+        coeff.interpolate(coeff_from, kernel=kernel)
+
+        assert np.allclose(coeff.values(), u_ref.x.array, rtol=rtol, atol=atol), kernel
 
 
 @pytest.mark.parametrize(
@@ -126,3 +131,26 @@ def test_different_mesh_rejected():
     u_from = fem.Function(fem.functionspace(make_mesh(mesh.CellType.tetrahedron), ("Lagrange", 2)))
     with pytest.raises(RuntimeError, match="same mesh"):
         cufem.Coefficient(u_to).interpolate(cufem.Coefficient(u_from))
+
+
+@pytest.mark.parametrize("kernel", ["gemm"])
+def test_fused_deterministic(kernel):
+    """The gemm kernel write each DOF once, so repeated results are bitwise equal."""
+    domain = make_mesh(mesh.CellType.hexahedron, n=6)
+    u_from = fem.Function(fem.functionspace(domain, ("Lagrange", 3)))
+    u_from.interpolate(scalar_expr)
+    coeff_from = cufem.Coefficient(u_from)
+    coeff = cufem.Coefficient(fem.Function(fem.functionspace(domain, ("Lagrange", 2))))
+    coeff.interpolate(coeff_from, kernel=kernel)
+    first = coeff.values()
+    for _ in range(5):
+        coeff.interpolate(coeff_from, kernel=kernel)
+        assert np.array_equal(coeff.values(), first)
+
+
+def test_unknown_kernel_rejected():
+    domain = make_mesh(mesh.CellType.tetrahedron, n=2)
+    u_to = fem.Function(fem.functionspace(domain, ("Lagrange", 1)))
+    u_from = fem.Function(fem.functionspace(domain, ("Lagrange", 2)))
+    with pytest.raises(ValueError, match="Unknown interpolation kernel"):
+        cufem.Coefficient(u_to).interpolate(cufem.Coefficient(u_from), kernel="fast")

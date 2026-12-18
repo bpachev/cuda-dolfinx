@@ -36,7 +36,8 @@ class Coefficient:
 
     def interpolate(self,
                     coeff0: Coefficient,
-                    copy_to_host: bool = True):
+                    copy_to_host: bool = True,
+                    kernel: str = "gemm"):
         """Interpolate from another Coefficient object.
 
         Both must share the same mesh and mapping to reference element.
@@ -48,8 +49,11 @@ class Coefficient:
             copy_to_host: Copy the result to the host, so that ``values()``
                 returns it. If False, the call returns without waiting for the
                 device; call ``to_host()`` before reading ``values()``.
+            kernel: ``"gemm"`` (cell-major gather, cuBLAS
+                matrix product, scatter), ``"legacy"`` (separate gather, matrix product and
+                scatter kernels)
         """
-        return self._cpp_object.interpolate(coeff0._cpp_object, copy_to_host)
+        return self._cpp_object.interpolate(coeff0._cpp_object, copy_to_host, kernel)
 
     def to_host(self):
         """Copy the device DOF vector to the host, waiting for pending device work."""
