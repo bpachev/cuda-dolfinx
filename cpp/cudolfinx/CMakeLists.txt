@@ -82,7 +82,7 @@ target_link_libraries(cudolfinx PUBLIC MPI::MPI_CXX)
 target_link_libraries(cudolfinx PUBLIC hdf5::hdf5)
 
 # CUDA Toolkit
-target_link_libraries(cudolfinx PRIVATE CUDA::cuda_driver CUDA::nvrtc CUDA::cupti)
+target_link_libraries(cudolfinx PRIVATE CUDA::cuda_driver CUDA::nvrtc CUDA::cupti CUDA::cublas)
 target_include_directories(cudolfinx SYSTEM PRIVATE ${CUDAToolkit_INCLUDE_DIRS})
 
 # Dolfinx

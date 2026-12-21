@@ -11,6 +11,7 @@ set(DOXYGEN_CUDOLFINX_VERSION
     CACHE STRING "Version for Doxygen" FORCE
 )
 
+set(CMAKE_COLOR_DIAGNOSTICS ON)
 # ------------------------------------------------------------------------------
 # Use C++20
 set(CMAKE_CXX_STANDARD 20)
